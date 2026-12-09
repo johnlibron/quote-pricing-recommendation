@@ -6,6 +6,7 @@ import { Button } from "@/components/Button";
 import { ErrorNote } from "@/components/Card";
 import { api, type Recommendation } from "@/lib/api";
 import { money } from "@/lib/format";
+import { numberValue } from "./QuoteForm";
 
 export function FeedbackForm({ rec }: { rec: Recommendation }) {
   const queryClient = useQueryClient();
@@ -55,7 +56,8 @@ export function FeedbackForm({ rec }: { rec: Recommendation }) {
             min={5}
             step={5}
             disabled={accepted}
-            value={expertPrice}
+            required={!accepted}
+            value={numberValue(expertPrice)}
             onChange={(e) => setExpertPrice(e.target.valueAsNumber)}
             className="w-24 rounded-md border border-slate-300 px-2 py-1 disabled:bg-slate-100"
           />

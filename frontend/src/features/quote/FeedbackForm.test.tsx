@@ -34,3 +34,17 @@ test("shows the API's validation message", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Save feedback" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("expert_price is required");
 });
+
+test("an emptied price field stays empty and blocks saving", async () => {
+  const fetchMock = jest.spyOn(globalThis, "fetch");
+  const consoleError = jest.spyOn(console, "error");
+  renderWithQuery(<FeedbackForm rec={recommendation()} />);
+
+  await userEvent.click(screen.getByRole("radio", { name: /No, I'd charge/ }));
+  await userEvent.clear(screen.getByLabelText("Your price"));
+  await userEvent.click(screen.getByRole("button", { name: "Save feedback" }));
+
+  expect(screen.getByLabelText("Your price")).toHaveValue(null);
+  expect(fetchMock).not.toHaveBeenCalled();
+  expect(consoleError).not.toHaveBeenCalled();
+});

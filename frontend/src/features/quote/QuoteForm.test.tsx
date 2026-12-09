@@ -26,3 +26,17 @@ test("shows the target win rate as a percentage", () => {
   render(<QuoteForm options={options} loading={false} onSubmit={jest.fn()} />);
   expect(screen.getByText("70%")).toBeInTheDocument();
 });
+
+test("an emptied number field blocks submitting", async () => {
+  const consoleError = jest.spyOn(console, "error");
+  const onSubmit = jest.fn();
+  render(<QuoteForm options={options} loading={false} onSubmit={onSubmit} />);
+
+  await userEvent.clear(screen.getByLabelText("Turnaround (days)"));
+  await userEvent.click(screen.getByRole("button", { name: "Recommend a price" }));
+
+  expect(screen.getByLabelText("Turnaround (days)")).toHaveValue(null);
+  expect(onSubmit).not.toHaveBeenCalled();
+  expect(consoleError).not.toHaveBeenCalled();
+  consoleError.mockRestore();
+});

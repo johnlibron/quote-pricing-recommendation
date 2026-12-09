@@ -15,6 +15,9 @@ export const DEFAULT_QUOTE: QuoteRequest = {
   target_win_rate: 0.7,
 };
 
+// An emptied number field reads as NaN, which an input can't display.
+export const numberValue = (n: number) => (Number.isNaN(n) ? "" : n);
+
 const fieldClass =
   "mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-orange-500";
 
@@ -60,7 +63,7 @@ export function QuoteForm({ options, loading, onSubmit }: Props) {
             max={20_000_000}
             step={1_000}
             required
-            value={quote.property_value}
+            value={numberValue(quote.property_value)}
             onChange={(e) => set("property_value")(e.target.valueAsNumber)}
           />
         </label>
@@ -72,7 +75,7 @@ export function QuoteForm({ options, loading, onSubmit }: Props) {
             min={1}
             max={10}
             required
-            value={quote.turnaround_days}
+            value={numberValue(quote.turnaround_days)}
             onChange={(e) => set("turnaround_days")(e.target.valueAsNumber)}
           />
         </label>
