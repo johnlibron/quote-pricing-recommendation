@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { ErrorNote } from "@/components/Card";
 import { api } from "@/lib/api";
+import { CalibrationChart } from "./CalibrationChart";
 import { money, percent, when } from "@/lib/format";
 
 export function ModelSummary() {
@@ -43,6 +44,14 @@ export function ModelSummary() {
           ))}
         </tbody>
       </table>
+      <div>
+        <h3 className="mb-1 text-sm font-semibold text-slate-900">Can the percentages be trusted?</h3>
+        <p className="mb-3 text-sm text-slate-600">
+          Held-out quotes grouped by predicted win chance, against how many were actually won. Points near the dashed
+          line mean a predicted 70% really is won about 70% of the time, which is what the target win rate relies on.
+        </p>
+        <CalibrationChart points={info.data.calibration} />
+      </div>
       <div>
         <h3 className="mb-2 text-sm font-semibold text-slate-900">Segments the price range is anchored to</h3>
         <table className="w-full text-left text-sm">
