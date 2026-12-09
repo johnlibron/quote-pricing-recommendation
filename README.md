@@ -27,9 +27,15 @@ All the quote history is **synthetic**: a made-up market of client types, proper
 
 ## Demo
 
-A 26-second walkthrough, recorded by the Playwright test, in the order of the live demo below: past quotes, the calibration check, pricing a quote, feedback, then History.
+A walkthrough of the finished app, about a minute and a quarter long, recorded in Chrome against the local stack. It follows the live demo below: past quotes and the win rate by price band, the calibration check, pricing a quote at 70%, 90% and 50% targets, a private client, a thin segment, feedback, and the History page.
 
-[`docs/demo.webm`](docs/demo.webm)
+https://github.com/user-attachments/assets/fed3482c-263f-4cc3-8a66-0776b684de28
+
+The API on its own, in Swagger UI: filtering past quotes, asking for a recommendation, and reading the model's metrics and calibration.
+
+https://github.com/user-attachments/assets/e5a6927a-f1c5-49ff-b359-1b827d3ce34f
+
+A shorter recording from the Playwright test is in [`docs/demo.webm`](docs/demo.webm) (`make demo` re-records it).
 
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) explains the model, the API and the design choices.
 
