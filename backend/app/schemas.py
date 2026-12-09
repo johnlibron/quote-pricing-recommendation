@@ -113,6 +113,47 @@ class SegmentOut(BaseModel):
     thin: bool
 
 
+class CalibrationPoint(BaseModel):
+    predicted: float
+    actual: float
+    quotes: int
+
+
+class PastQuote(BaseModel):
+    id: int
+    client_type: str
+    property_type: str
+    region: str
+    state: str
+    property_value: float
+    turnaround_days: int
+    price: float
+    typical_fee: float
+    price_vs_typical: float
+    won: bool
+
+
+class PastQuoteSummary(BaseModel):
+    quotes: int
+    win_rate: float | None
+    median_price: float | None
+
+
+class PriceBand(BaseModel):
+    label: str
+    quotes: int
+    win_rate: float | None
+
+
+class PastQuotesOut(BaseModel):
+    total: int
+    page: int
+    per_page: int
+    summary: PastQuoteSummary
+    bands: list[PriceBand]
+    items: list[PastQuote]
+
+
 class ModelInfoOut(BaseModel):
     version: str
     trained_at: str
@@ -121,3 +162,4 @@ class ModelInfoOut(BaseModel):
     metrics: dict[str, float]
     thin_segment_threshold: int
     segments: list[SegmentOut]
+    calibration: list[CalibrationPoint]

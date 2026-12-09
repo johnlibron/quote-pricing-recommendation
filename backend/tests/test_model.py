@@ -54,3 +54,16 @@ def test_pick_price_takes_the_dearest_price_meeting_the_target():
     probs = np.array([0.9, 0.8, 0.6, 0.4])
     assert recommender.pick_price(prices, probs, 0.7) == (1, True)
     assert recommender.pick_price(prices, probs, 0.95) == (0, False)
+
+
+def test_an_older_saved_model_is_retrained(tmp_path, win_model):
+    import dataclasses
+
+    from app.config import Settings
+    from app.main import load_or_train
+
+    old = dataclasses.replace(win_model, format=1)
+    path = tmp_path / "model.pkl"
+    old.save(path)
+    config = Settings(model_path=path, training_rows=3_000, training_seed=5)
+    assert load_or_train(config).format == 2

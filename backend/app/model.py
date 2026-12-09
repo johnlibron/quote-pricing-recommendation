@@ -21,6 +21,8 @@ CATEGORICAL = {
 }
 FEATURES = [*CATEGORICAL, "log_property_value", "turnaround_days", "log_price_ratio"]
 THIN_SEGMENT = 150
+# Bump when WinModel gains fields, so an older saved model is retrained instead of loaded.
+MODEL_FORMAT = 2
 
 
 @dataclass(frozen=True)
@@ -41,15 +43,24 @@ class WinModel:
     global_median: float
     version: str
     trained_at: str
+    training_rows: int
+    training_seed: int
     metrics: dict[str, float] = field(default_factory=dict)
+    calibration: list[dict[str, float]] = field(default_factory=list)
+    format: int = MODEL_FORMAT
+
+    def anchor(self, property_type: str, region: str) -> float:
+        """The typical fee prices are measured against: the segment median, or the overall median
+        when the segment is thin."""
+        key = (property_type, region)
+        if self.segment_sizes.get(key, 0) < THIN_SEGMENT:
+            return self.global_median
+        return self.segment_medians[key]
 
     def segment(self, quote: QuoteFeatures) -> tuple[float, int]:
-        """The median past fee for this property type and region, and how many quotes it rests on."""
-        key = (quote.property_type, quote.region)
-        size = self.segment_sizes.get(key, 0)
-        if size < THIN_SEGMENT:
-            return self.global_median, size
-        return self.segment_medians[key], size
+        """The typical fee for this property type and region, and how many quotes it rests on."""
+        size = self.segment_sizes.get((quote.property_type, quote.region), 0)
+        return self.anchor(quote.property_type, quote.region), size
 
     def win_probabilities(self, quote: QuoteFeatures, prices: np.ndarray) -> np.ndarray:
         median, _ = self.segment(quote)
@@ -109,16 +120,30 @@ def _segments(history: synthetic.QuoteHistory):
     return medians, sizes, float(np.median(history.price))
 
 
+def _calibration(y: np.ndarray, p: np.ndarray, bins: int = 10) -> list[dict[str, float]]:
+    edges = np.linspace(0, 1, bins + 1)
+    which = np.clip(np.digitize(p, edges[1:-1]), 0, bins - 1)
+    points = []
+    for b in range(bins):
+        mask = which == b
+        if mask.sum() >= 20:
+            points.append(
+                {
+                    "predicted": round(float(p[mask].mean()), 4),
+                    "actual": round(float(y[mask].mean()), 4),
+                    "quotes": int(mask.sum()),
+                }
+            )
+    return points
+
+
 def train(rows: int = 20_000, seed: int = 7) -> WinModel:
     history = synthetic.generate(rows, seed)
     medians, sizes, global_median = _segments(history)
-
-    def ratio(i):
-        key = (history.property_type[i], history.region[i])
-        median = medians[key] if sizes[key] >= THIN_SEGMENT else global_median
-        return history.price[i] / median
-
-    price_ratio = np.array([ratio(i) for i in range(len(history))])
+    anchors = {key: (medians[key] if sizes[key] >= THIN_SEGMENT else global_median) for key in sizes}
+    price_ratio = history.price / np.array(
+        [anchors[(t, r)] for t, r in zip(history.property_type, history.region, strict=True)]
+    )
     X = _matrix(
         client_type=history.client_type,
         property_type=history.property_type,
@@ -173,7 +198,10 @@ def train(rows: int = 20_000, seed: int = 7) -> WinModel:
         segment_medians=medians,
         segment_sizes=sizes,
         global_median=global_median,
-        version=f"1.0.0+seed{seed}.n{rows}",
+        training_rows=rows,
+        training_seed=seed,
+        version=f"1.1.0+seed{seed}.n{rows}",
         trained_at=trained_at.isoformat(timespec="seconds"),
         metrics=metrics,
+        calibration=_calibration(y[idx_test], p_test),
     )

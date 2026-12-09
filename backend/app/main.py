@@ -1,6 +1,6 @@
 import logging
 from contextlib import asynccontextmanager
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -10,14 +10,19 @@ from sqlalchemy.orm import Session
 from app import catalog, model, recommender, schemas
 from app.config import Settings, settings
 from app.db import Feedback, RecommendationLog, make_sessionmaker
+from app.past_quotes import PastQuotes
 
 log = logging.getLogger("quote_pricing")
 
 
 def load_or_train(config: Settings) -> model.WinModel:
     if config.model_path.exists():
-        return model.WinModel.load(config.model_path)
-    log.warning("No model at %s; training one now", config.model_path)
+        saved = model.WinModel.load(config.model_path)
+        if getattr(saved, "format", 1) == model.MODEL_FORMAT:
+            return saved
+        log.warning("Saved model is an older format; retraining")
+    else:
+        log.warning("No model at %s; training one now", config.model_path)
     trained = model.train(config.training_rows, config.training_seed)
     trained.save(config.model_path)
     return trained
@@ -32,7 +37,12 @@ def get_session(request: Request):
         yield session
 
 
+def get_past_quotes(request: Request) -> PastQuotes:
+    return request.app.state.past_quotes
+
+
 ModelDep = Annotated[model.WinModel, Depends(get_model)]
+PastQuotesDep = Annotated[PastQuotes, Depends(get_past_quotes)]
 SessionDep = Annotated[Session, Depends(get_session)]
 
 router = APIRouter(prefix="/api/v1")
@@ -69,7 +79,28 @@ def model_info(win_model: ModelDep):
         metrics=win_model.metrics,
         thin_segment_threshold=model.THIN_SEGMENT,
         segments=segments,
+        calibration=win_model.calibration,
     )
+
+
+@router.get("/past-quotes", response_model=schemas.PastQuotesOut)
+def past_quotes(
+    data: PastQuotesDep,
+    client_type: schemas.ClientType | None = None,
+    property_type: schemas.PropertyType | None = None,
+    region: schemas.Region | None = None,
+    state: schemas.State | None = None,
+    outcome: Literal["won", "lost"] | None = None,
+    page: Annotated[int, Query(ge=1)] = 1,
+    per_page: Annotated[int, Query(ge=1, le=100)] = 25,
+):
+    filters = {
+        "client_type": client_type,
+        "property_type": property_type,
+        "region": region,
+        "state": state,
+    }
+    return data.query(filters, outcome, page, per_page)
 
 
 @router.post("/recommendations", response_model=schemas.RecommendationOut, status_code=201)
@@ -154,6 +185,7 @@ def create_app(config: Settings = settings) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         app.state.model = load_or_train(config)
+        app.state.past_quotes = PastQuotes.for_model(app.state.model)
         app.state.sessionmaker = make_sessionmaker(config.database_url)
         yield
 

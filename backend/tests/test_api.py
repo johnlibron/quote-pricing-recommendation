@@ -74,3 +74,48 @@ def test_history_times_are_utc(client, quote):
     client.post("/api/v1/recommendations", json=quote)
     created_at = client.get("/api/v1/recommendations").json()["items"][0]["created_at"]
     assert created_at.endswith("Z") or created_at.endswith("+00:00")
+
+
+def test_model_info_includes_calibration(client):
+    calibration = client.get("/api/v1/model").json()["calibration"]
+    assert len(calibration) >= 5
+    for point in calibration:
+        assert abs(point["predicted"] - point["actual"]) < 0.12
+
+
+def test_past_quotes_are_the_training_history(client, win_model):
+    body = client.get("/api/v1/past-quotes").json()
+    assert body["total"] == win_model.training_rows
+    assert body["summary"]["quotes"] == win_model.training_rows
+    assert len(body["items"]) == 25
+    assert body["items"][0]["id"] == 1
+
+
+def test_past_quotes_filter_and_page(client):
+    body = client.get(
+        "/api/v1/past-quotes",
+        params={"client_type": "Private client", "region": "Remote", "page": 2, "per_page": 10},
+    ).json()
+    assert body["page"] == 2
+    assert all(i["client_type"] == "Private client" and i["region"] == "Remote" for i in body["items"])
+    assert body["items"][0]["id"] > 1
+
+
+def test_outcome_filter_narrows_rows_but_not_the_win_rate(client):
+    everything = client.get("/api/v1/past-quotes").json()
+    won = client.get("/api/v1/past-quotes", params={"outcome": "won"}).json()
+    assert won["total"] < everything["total"]
+    assert all(i["won"] for i in won["items"])
+    assert won["summary"] == everything["summary"]
+
+
+def test_dearer_price_bands_win_less_often(client):
+    bands = client.get("/api/v1/past-quotes").json()["bands"]
+    rates = [b["win_rate"] for b in bands if b["quotes"] >= 50]
+    assert rates[0] > rates[-1]
+    assert sum(b["quotes"] for b in bands) == client.get("/api/v1/past-quotes").json()["total"]
+
+
+def test_past_quotes_rejects_unknown_filters(client):
+    assert client.get("/api/v1/past-quotes", params={"region": "Moon"}).status_code == 422
+    assert client.get("/api/v1/past-quotes", params={"per_page": 500}).status_code == 422
