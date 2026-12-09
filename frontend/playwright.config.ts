@@ -3,8 +3,9 @@ import { defineConfig, devices } from "@playwright/test";
 /**
  * End-to-end tests against the real API and a production build of the web app.
  *
- *   npm run e2e        headless, no video
- *   npm run e2e:demo   slowed down and recorded; the video goes to test-results/
+ *   npm run e2e        headless, no video; the walkthroughs are skipped
+ *   npm run e2e:demo   the two walkthroughs, paced for people and recorded with a visible
+ *                      pointer; videos go to test-results/
  */
 const demo = process.env.DEMO === "1";
 const viewport = { width: 1280, height: 860 };
@@ -14,14 +15,14 @@ export default defineConfig({
   outputDir: "./test-results",
   workers: 1,
   retries: process.env.CI ? 1 : 0,
-  timeout: demo ? 180_000 : 60_000,
+  timeout: demo ? 300_000 : 60_000,
   expect: { timeout: 10_000 },
   reporter: [["list"], ["html", { open: "never", outputFolder: "playwright-report" }]],
   use: {
     baseURL: "http://localhost:3100",
     trace: "retain-on-failure",
     video: demo ? { mode: "on", size: viewport } : "off",
-    launchOptions: { slowMo: demo ? 300 : 0 },
+    launchOptions: { slowMo: demo ? 200 : 0 },
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], viewport } }],
   webServer: [

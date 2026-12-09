@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./demo";
 
 const demo = process.env.DEMO === "1";
 const pause = (page: Page, ms = 1200) => (demo ? page.waitForTimeout(ms) : Promise.resolve());
