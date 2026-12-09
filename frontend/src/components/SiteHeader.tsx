@@ -4,9 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const LINKS = [
+  { href: "/past-quotes", label: "Past quotes" },
+  { href: "/how-it-works", label: "How it works" },
   { href: "/", label: "Price a quote" },
   { href: "/history", label: "History" },
-  { href: "/how-it-works", label: "How it works" },
 ] as const;
 
 export function SiteHeader() {

@@ -73,6 +73,39 @@ export const historySchema = z.object({
   ),
 });
 
+export const calibrationPointSchema = z.object({
+  predicted: z.number(),
+  actual: z.number(),
+  quotes: z.number(),
+});
+
+export const pastQuotesSchema = z.object({
+  total: z.number(),
+  page: z.number(),
+  per_page: z.number(),
+  summary: z.object({
+    quotes: z.number(),
+    win_rate: z.number().nullable(),
+    median_price: z.number().nullable(),
+  }),
+  bands: z.array(z.object({ label: z.string(), quotes: z.number(), win_rate: z.number().nullable() })),
+  items: z.array(
+    z.object({
+      id: z.number(),
+      client_type: z.string(),
+      property_type: z.string(),
+      region: z.string(),
+      state: z.string(),
+      property_value: z.number(),
+      turnaround_days: z.number(),
+      price: z.number(),
+      typical_fee: z.number(),
+      price_vs_typical: z.number(),
+      won: z.boolean(),
+    }),
+  ),
+});
+
 export const modelInfoSchema = z.object({
   version: z.string(),
   trained_at: z.string(),
@@ -89,6 +122,7 @@ export const modelInfoSchema = z.object({
       thin: z.boolean(),
     }),
   ),
+  calibration: z.array(calibrationPointSchema),
 });
 
 export type CurvePoint = z.infer<typeof curvePointSchema>;
@@ -104,6 +138,18 @@ export type FeedbackRequest = {
 };
 export type History = z.infer<typeof historySchema>;
 export type ModelInfo = z.infer<typeof modelInfoSchema>;
+export type CalibrationPoint = z.infer<typeof calibrationPointSchema>;
+export type PastQuotes = z.infer<typeof pastQuotesSchema>;
+export type PriceBand = PastQuotes["bands"][number];
+export type PastQuoteFilters = {
+  client_type?: string;
+  property_type?: string;
+  region?: string;
+  state?: string;
+  outcome?: "won" | "lost";
+  page?: number;
+  per_page?: number;
+};
 
 export class ApiError extends Error {
   constructor(
@@ -142,6 +188,14 @@ export const api = {
   options: () => request("/api/v1/options", optionsSchema),
   modelInfo: () => request("/api/v1/model", modelInfoSchema),
   history: () => request("/api/v1/recommendations", historySchema),
+  pastQuotes: (filters: PastQuoteFilters) => {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(filters)) {
+      if (value !== undefined && value !== "") params.set(key, String(value));
+    }
+    const query = params.toString();
+    return request(`/api/v1/past-quotes${query ? `?${query}` : ""}`, pastQuotesSchema);
+  },
   recommend: (quote: QuoteRequest) =>
     request("/api/v1/recommendations", recommendationSchema, { method: "POST", body: JSON.stringify(quote) }),
   feedback: (id: string, feedback: FeedbackRequest) =>
