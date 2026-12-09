@@ -27,15 +27,15 @@ All the quote history is **synthetic**: a made-up market of client types, proper
 
 ## Demo
 
-A walkthrough of the finished app, about a minute and a quarter long, recorded in Chrome against the local stack. It follows the live demo below: past quotes and the win rate by price band, the calibration check, pricing a quote at 70%, 90% and 50% targets, a private client, a thin segment, feedback, and the History page.
+A walkthrough of the finished app, about two and a half minutes long, recorded by Playwright against the local stack. The orange dot is the mouse pointer; it shrinks on each click. It follows the live demo below: past quotes and the win rate by price band, the calibration check, pricing a quote at 70%, 90% and 50% targets, a private client, a thin segment, feedback, and the History page.
 
-https://github.com/user-attachments/assets/fed3482c-263f-4cc3-8a66-0776b684de28
+https://github.com/user-attachments/assets/de696096-98ed-4a3d-abc1-0c2420bea54f
 
-The API on its own, in Swagger UI: filtering past quotes, asking for a recommendation, and reading the model's metrics and calibration.
+The API on its own, in Swagger UI (about a minute): filtering past quotes, asking for a recommendation, and reading the model's metrics and calibration.
 
-https://github.com/user-attachments/assets/e5a6927a-f1c5-49ff-b359-1b827d3ce34f
+https://github.com/user-attachments/assets/1d7efe61-5375-44e7-957c-792e9841aac3
 
-A shorter recording from the Playwright test is in [`docs/demo.webm`](docs/demo.webm) (`make demo` re-records it).
+Both files are also in `docs/` ([`demo-web.mp4`](docs/demo-web.mp4), [`demo-api.mp4`](docs/demo-api.mp4)); `make demo` re-records them.
 
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) explains the model, the API and the design choices.
 
@@ -99,7 +99,7 @@ make web         # http://localhost:3100
 | Frontend lint and type-check | `make web-lint` |
 | Every frontend check plus a production build | `make web-ci` |
 | End-to-end test (Playwright) | `make e2e` |
-| Re-record the demo video | `make demo` |
+| Re-record the demo videos (needs ffmpeg) | `make demo` |
 
 ### Configuration
 

@@ -68,6 +68,7 @@ web-ci: web-lint web-test ## Every frontend check, plus a production build
 e2e: ## Run the Playwright test (starts the API and a production web build if not running)
 	cd frontend && npx playwright install chromium && npm run e2e
 
-demo: ## Record the walkthrough video and copy it to docs/demo.webm
+demo: ## Record the web and API walkthroughs to docs/demo-web.mp4 and docs/demo-api.mp4 (needs ffmpeg)
 	cd frontend && npx playwright install chromium && npm run e2e:demo
-	cp frontend/test-results/*/video.webm docs/demo.webm
+	ffmpeg -loglevel error -y -i frontend/test-results/1-web-*/video.webm -c:v libx264 -pix_fmt yuv420p -crf 24 -movflags +faststart docs/demo-web.mp4
+	ffmpeg -loglevel error -y -i frontend/test-results/2-api-*/video.webm -c:v libx264 -pix_fmt yuv420p -crf 24 -movflags +faststart docs/demo-api.mp4
